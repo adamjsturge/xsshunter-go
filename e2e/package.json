@@ -8,8 +8,8 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@playwright/test": "1.65.2",
-    "@types/node": "22.20.7",
+    "@playwright/test": "1.66.0",
+    "@types/node": "22.20.8",
     "dotenv": "16.6.1"
   }
 }
