@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 )
@@ -32,6 +31,7 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 	is_authenticated := get_and_validate_jwt(r)
 	if !is_authenticated {
 		http.Error(w, "Not authenticated", http.StatusUnauthorized)
+		return
 	}
 	if r.Method == "GET" {
 		rows, err := db.Query("SELECT key, value FROM settings WHERE key IN ($1, $2, $3, $4)", CORRELATION_API_SECRET_SETTINGS_KEY, CHAINLOAD_URI_SETTINGS_KEY, PAGES_TO_COLLECT_SETTINGS_KEY, SEND_ALERTS_SETTINGS_KEY)
@@ -84,6 +84,10 @@ func settingsHandler(w http.ResponseWriter, r *http.Request) {
 			update_setting(PAGES_TO_COLLECT_SETTINGS_KEY, setting_value)
 			set_pages_to_collect()
 		case SEND_ALERTS_SETTINGS_KEY:
+			if _, err := toBool(setting_value); err != nil {
+				http.Error(w, "Invalid value", http.StatusBadRequest)
+				return
+			}
 			update_setting(SEND_ALERTS_SETTINGS_KEY, setting_value)
 			set_send_alerts()
 		default:
@@ -125,6 +129,7 @@ func payloadFiresHandler(w http.ResponseWriter, r *http.Request) {
 	is_authenticated := get_and_validate_jwt(r)
 	if !is_authenticated {
 		http.Error(w, "Not authenticated", http.StatusUnauthorized)
+		return
 	}
 	if r.Method == "GET" {
 		page_string := r.URL.Query().Get("page")
@@ -198,6 +203,7 @@ func collectedPagesHandler(w http.ResponseWriter, r *http.Request) {
 	is_authenticated := get_and_validate_jwt(r)
 	if !is_authenticated {
 		http.Error(w, "Not authenticated", http.StatusUnauthorized)
+		return
 	}
 	if r.Method == "GET" {
 		page_string := r.URL.Query().Get("page")
@@ -252,7 +258,8 @@ func recordInjectionHandler(w http.ResponseWriter, r *http.Request) {
 	// #nosec G120 -- request body is already bounded by http.MaxBytesReader above; the 32MB in-memory limit is intentional.
 	err := r.ParseMultipartForm(32 << 20)
 	if err != nil {
-		log.Fatal("Fatal Error Parse Multiform:", err)
+		http.Error(w, "Invalid multipart form", http.StatusBadRequest)
+		return
 	}
 	owner_correlation_key := r.FormValue("owner_correlation_key")
 	if owner_correlation_key == "" {
@@ -269,6 +276,7 @@ func recordInjectionHandler(w http.ResponseWriter, r *http.Request) {
 
 	if !is_authenticated {
 		http.Error(w, "Not authenticated", http.StatusUnauthorized)
+		return
 	}
 	if r.Method != "POST" {
 		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)
@@ -294,6 +302,7 @@ func userPayloadsHandler(w http.ResponseWriter, r *http.Request) {
 	is_authenticated := get_and_validate_jwt(r)
 	if !is_authenticated {
 		http.Error(w, "Not authenticated", http.StatusUnauthorized)
+		return
 	}
 	if r.Method == "GET" {
 		// page_string := r.URL.Query().Get("page")
@@ -355,6 +364,7 @@ func userPayloadImporterHandler(w http.ResponseWriter, r *http.Request) {
 	is_authenticated := get_and_validate_jwt(r)
 	if !is_authenticated {
 		http.Error(w, "Not authenticated", http.StatusUnauthorized)
+		return
 	}
 	if r.Method != "POST" {
 		http.Error(w, "Invalid method", http.StatusMethodNotAllowed)

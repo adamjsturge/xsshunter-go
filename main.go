@@ -10,7 +10,6 @@ import (
 	"crypto/x509/pkix"
 	"fmt"
 	"io"
-	"log"
 	"math/big"
 	"os"
 	"regexp"
@@ -230,7 +229,8 @@ func jscallbackHandler(w http.ResponseWriter, r *http.Request) {
 
 		err = r.ParseForm()
 		if err != nil {
-			log.Fatal("Error Parse form", err)
+			fmt.Println("Error on parse form", err)
+			return
 		}
 
 		browser_time, _ := strconv.ParseUint(r.FormValue("browser-time"), 10, 64)
@@ -262,18 +262,18 @@ func jscallbackHandler(w http.ResponseWriter, r *http.Request) {
 			query := "SELECT id, request FROM injection_requests WHERE injection_key = $1"
 
 			rows, err := db.Query(query, injection_key)
-			if err != nil {
-				fmt.Println("Error getting injection request:", err)
-			}
-
-			defer rows.Close()
-
 			var injection_requests_id int
 			var request string
-			for rows.Next() {
-				err := rows.Scan(&injection_requests_id, &request)
-				if err != nil {
-					fmt.Println("Error scanning injection request:", err)
+			if err != nil {
+				// rows is nil here. Carry on so the payload fire is still saved.
+				fmt.Println("Error getting injection request:", err)
+			} else {
+				defer rows.Close()
+				for rows.Next() {
+					err := rows.Scan(&injection_requests_id, &request)
+					if err != nil {
+						fmt.Println("Error scanning injection request:", err)
+					}
 				}
 			}
 
@@ -310,7 +310,9 @@ func probeHandler(w http.ResponseWriter, r *http.Request) {
 
 	probe, err := os.ReadFile("./probe.js")
 	if err != nil {
-		log.Fatal("Error reading file:", err)
+		fmt.Println("Error reading file:", err)
+		http.Error(w, "Error reading probe", http.StatusInternalServerError)
+		return
 	}
 
 	host := get_host(r)
@@ -330,7 +332,7 @@ func probeHandler(w http.ResponseWriter, r *http.Request) {
 	// #nosec G705 -- probeHandler intentionally serves the XSS probe payload; that is the purpose of this endpoint.
 	_, errWrite := w.Write([]byte(xss_payload_4))
 	if errWrite != nil {
-		log.Fatal("Fatal Error on write payload:", err)
+		fmt.Println("Error on write payload:", errWrite)
 	}
 }
 
@@ -350,7 +352,7 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 	if establish_database_connection() != nil {
 		_, err := w.Write([]byte("OK"))
 		if err != nil {
-			log.Fatal("Heathcheck Failed: ", err)
+			fmt.Println("Healthcheck write failed:", err)
 		}
 	} else {
 		w.WriteHeader(http.StatusInternalServerError)

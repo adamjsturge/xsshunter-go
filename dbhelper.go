@@ -166,7 +166,13 @@ func db_single_item_query(query string, args ...any) SingleResult {
 
 func db_prepare_execute(query string, args ...any) (sql.Result, error) {
 
-	stmt, _ := db.Prepare(query)
+	stmt, err := db.Prepare(query)
+	if err != nil {
+		log.Printf("%q: %s\n", err, query)
+		return nil, err
+	}
+	defer stmt.Close()
+
 	result, err := stmt.Exec(args...)
 	if err != nil {
 		log.Printf("%q: %s\n", err, query)

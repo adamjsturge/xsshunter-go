@@ -13,7 +13,7 @@ We recommend always using the latest version of our software, as it includes the
 
 If you discover a potential security vulnerability in our project, please follow these steps to report it:
 
-1. Create a new issue in our GitHub repository.
+1. [Report it privately on GitHub](https://github.com/adamjsturge/xsshunter-go/security/advisories/new). Please do not open a public issue.
 2. Provide a clear and concise description of the vulnerability, including steps to reproduce it.
 3. Include any relevant details, such as the affected version, operating system, and potential impact.
 4. If possible, suggest any mitigation or remediation measures.
